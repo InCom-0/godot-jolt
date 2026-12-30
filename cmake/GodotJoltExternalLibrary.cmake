@@ -9,6 +9,7 @@ function(gdj_add_external_library library_name library_configs)
 	set(one_value_args
 		GIT_REPOSITORY
 		GIT_COMMIT
+		SOURCE_DIR
 		SOURCE_SUBDIR
 		OUTPUT_NAME
 		LANGUAGE
@@ -73,6 +74,12 @@ function(gdj_add_external_library library_name library_configs)
 	set(download_dir ${ep_base}/Download/${library_name})
 	set(install_dir ${ep_base}/Install/${library_name})
 	set(source_dir ${ep_base}/Source/${library_name})
+	if(arg_SOURCE_DIR)
+		get_filename_component(source_dir "${arg_SOURCE_DIR}" ABSOLUTE)
+		if(NOT EXISTS "${source_dir}/${arg_SOURCE_SUBDIR}/CMakeLists.txt")
+			message(FATAL_ERROR "Missing local ${library_name} sources: ${source_dir}")
+		endif()
+	endif()
 	set(stamp_dir ${ep_base}/Stamp/${library_name})
 	set(tmp_dir ${ep_base}/tmp/${library_name})
 
@@ -311,9 +318,23 @@ function(gdj_add_external_library library_name library_configs)
 
 	# Finally declare the ExternalProject, which will be the one doing the actual work
 
+	if(arg_SOURCE_DIR)
+		set(source_args
+			SOURCE_DIR "${source_dir}"
+			DOWNLOAD_COMMAND ""
+			UPDATE_COMMAND ""
+			BUILD_ALWAYS TRUE # Let the nested build detect local source/header edits.
+		)
+		set(disconnect_update FALSE)
+	else()
+		set(source_args
+			GIT_REPOSITORY ${arg_GIT_REPOSITORY}
+			GIT_TAG ${arg_GIT_COMMIT}
+		)
+	endif()
+
 	ExternalProject_Add(${library_name}
-		GIT_REPOSITORY ${arg_GIT_REPOSITORY}
-		GIT_TAG ${arg_GIT_COMMIT}
+		${source_args}
 		SOURCE_SUBDIR ${arg_SOURCE_SUBDIR}
 		CONFIGURE_COMMAND ${configure_command}
 			-C ${cache_file}
@@ -407,8 +428,10 @@ function(gdj_add_external_library library_name library_configs)
 	# annoying linker errors when an external project gets updated mid-build.
 	string(MAKE_C_IDENTIFIER ${library_name} library_name_identifier)
 	string(TOUPPER ${library_name_identifier} library_name_identifier)
-	string(SUBSTRING ${arg_GIT_COMMIT} 0 10 short_commit)
-	list(APPEND compile_definitions GDJ_EXTERNAL_${library_name_identifier}=${short_commit})
+	if(NOT arg_SOURCE_DIR)
+		string(SUBSTRING ${arg_GIT_COMMIT} 0 10 short_commit)
+		list(APPEND compile_definitions GDJ_EXTERNAL_${library_name_identifier}=${short_commit})
+	endif()
 
 	gdj_escape_separator(compile_definitions compile_definitions_)
 	list(APPEND target_properties INTERFACE_COMPILE_DEFINITIONS "${compile_definitions_}")

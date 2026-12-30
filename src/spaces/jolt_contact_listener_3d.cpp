@@ -231,11 +231,16 @@ bool JoltContactListener3D::_try_add_contacts(
 		p_body2,
 		p_manifold,
 		collision,
-		p_settings.mCombinedFriction,
-		p_settings.mCombinedRestitution,
+		p_settings,
 		JoltProjectSettings::get_bounce_velocity_threshold(),
 		5
 	);
+
+	// Jolt now estimates friction for the whole manifold. Share its linear impulse
+	// between the reported contacts so their sum remains the manifold impulse.
+	const JPH::Vec3 friction_impulse = contact_count > 0
+		? collision.mFrictionImpulse / static_cast<float>(contact_count)
+		: JPH::Vec3::sZero();
 
 	for (JPH::uint i = 0; i < contact_count; ++i) {
 		Contact& contact1 = manifold.contacts1.emplace_back();
@@ -250,12 +255,8 @@ bool JoltContactListener3D::_try_add_contacts(
 		const JPH::Vec3 velocity1 = p_body1.GetPointVelocity(world_point1);
 		const JPH::Vec3 velocity2 = p_body2.GetPointVelocity(world_point2);
 
-		const JPH::CollisionEstimationResult::Impulse& impulse = collision.mImpulses[i];
-
-		const JPH::Vec3 contact_impulse = p_manifold.mWorldSpaceNormal * impulse.mContactImpulse;
-		const JPH::Vec3 friction_impulse1 = collision.mTangent1 * impulse.mFrictionImpulse1;
-		const JPH::Vec3 friction_impulse2 = collision.mTangent2 * impulse.mFrictionImpulse2;
-		const JPH::Vec3 combined_impulse = contact_impulse + friction_impulse1 + friction_impulse2;
+		const JPH::Vec3 contact_impulse = p_manifold.mWorldSpaceNormal * collision.mContactImpulse[i];
+		const JPH::Vec3 combined_impulse = contact_impulse + friction_impulse;
 
 		contact1.normal = -p_manifold.mWorldSpaceNormal;
 		contact1.point_self = world_point1;

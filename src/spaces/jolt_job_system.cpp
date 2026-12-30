@@ -173,6 +173,19 @@ JPH::JobHandle JoltJobSystem::CreateJob(
 	return job_handle;
 }
 
+void JoltJobSystem::CreateJobs(
+	const char* p_name,
+	JPH::ColorArg p_color,
+	const JPH::JobSystem::JobFunction& p_job_function,
+	JPH::JobHandle* p_jobs,
+	JPH::uint32 p_job_count,
+	JPH::uint32 p_dependency_count
+) {
+	for (JPH::uint32 i = 0; i < p_job_count; ++i) {
+		p_jobs[i] = CreateJob(p_name, p_color, p_job_function, p_dependency_count);
+	}
+}
+
 void JoltJobSystem::QueueJob(JPH::JobSystem::Job* p_job) {
 	static_cast<Job*>(p_job)->queue();
 }

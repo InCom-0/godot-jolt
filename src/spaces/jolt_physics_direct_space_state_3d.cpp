@@ -755,7 +755,9 @@ bool JoltPhysicsDirectSpaceState3DExtension::_cast_motion_impl(
 			eier_settings.mActiveEdgeMode = JPH::EActiveEdgeMode::CollideWithAll;
 			eier_settings.mCollectFacesMode = JPH::ECollectFacesMode::CollectFaces;
 
-			JPH::InternalEdgeRemovingCollector eier_collector(collector);
+			JPH::InternalEdgeRemovingCollector eier_collector(
+				collector, eier_settings.mInternalEdgeRemovalVertexToleranceSq
+			);
 
 			other_shape.CollideShape(
 				&motion_shape,

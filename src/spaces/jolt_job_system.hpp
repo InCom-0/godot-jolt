@@ -60,6 +60,15 @@ private:
 		JPH::uint32 p_dependency_count = 0
 	) override;
 
+	void CreateJobs(
+		const char* p_name,
+		JPH::ColorArg p_color,
+		const JPH::JobSystem::JobFunction& p_job_function,
+		JPH::JobHandle* p_jobs,
+		JPH::uint32 p_job_count,
+		JPH::uint32 p_dependency_count = 0
+	) override;
+
 	void QueueJob(JPH::JobSystem::Job* p_job) override;
 
 	void QueueJobs(JPH::JobSystem::Job** p_jobs, JPH::uint p_job_count) override;

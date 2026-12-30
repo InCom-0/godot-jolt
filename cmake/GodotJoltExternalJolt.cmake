@@ -2,6 +2,10 @@ include_guard()
 
 include(GodotJoltExternalLibrary)
 
+set(GDJ_JOLT_SOURCE_DIR "${CMAKE_CURRENT_LIST_DIR}/../../JoltPhysics" CACHE PATH
+	"Local JoltPhysics checkout (the sibling FineEarth submodule)."
+)
+
 set(configurations
 	Debug
 	Release
@@ -34,11 +38,11 @@ else()
 endif()
 
 gdj_add_external_library(jolt "${configurations}"
-	GIT_REPOSITORY https://github.com/godot-jolt/jolt.git
-	GIT_COMMIT 39443fca4927ef98e88e436a503139d4752871f2
+	SOURCE_DIR "${GDJ_JOLT_SOURCE_DIR}"
 	LANGUAGE CXX
 	SOURCE_SUBDIR Build
 	OUTPUT_NAME Jolt
+	OUTPUT_NAME_DEBUG Joltd
 	INCLUDE_DIRECTORIES
 		<SOURCE_DIR>
 	COMPILE_DEFINITIONS
@@ -54,9 +58,14 @@ gdj_add_external_library(jolt "${configurations}"
 		$<${is_double_precision}:JPH_DOUBLE_PRECISION>
 	COMPILE_DEFINITIONS_DEBUG
 		${dev_definitions}
+		JPH_DEBUG
 	COMPILE_DEFINITIONS_RELEASE
 		${dev_definitions}
 	CMAKE_CACHE_ARGS
+		-DJPH_BUILD_SHARED_LIBS=FALSE
+		-DJPH_USE_DX12=FALSE
+		-DJPH_USE_VK=FALSE
+		-DJPH_USE_MTL=FALSE
 		-DENABLE_ALL_WARNINGS=FALSE
 		-DCPP_RTTI_ENABLED=TRUE
 		-DENABLE_OBJECT_STREAM=FALSE
